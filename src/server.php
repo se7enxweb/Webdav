@@ -219,7 +219,18 @@ class ezcWebdavServer
             }
         }
         
-        if ( $request instanceof ezcWebdavRequest )
+        if ( $request instanceof ezcWebdavPropFindRequest
+            && !$this->options->propFindDepthInfinity
+            && $request->getHeader( 'Depth' ) === ezcWebdavRequest::DEPTH_INFINITY )
+        {
+            // Refused before plugins and backend see the request.
+            $response = new ezcWebdavErrorResponse(
+                ezcWebdavResponse::STATUS_403,
+                $request->requestUri,
+                'propfind-finite-depth'
+            );
+        }
+        elseif ( $request instanceof ezcWebdavRequest )
         {
             // Plugin hook receivedRequest
             $pluginRes = ezcWebdavServer::getInstance()->pluginRegistry->announceHook(

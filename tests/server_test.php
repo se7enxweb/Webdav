@@ -58,6 +58,7 @@ class ezcWebdavBasicServerTest extends ezcTestCase
 
     protected function tearDown(): void
     {
+        ezcWebdavServer::getInstance()->options->propFindDepthInfinity = true;
         ezcWebdavServer::getInstance()->reset();
     }
 
@@ -297,6 +298,57 @@ class ezcWebdavBasicServerTest extends ezcTestCase
         
         // Reset old error level
         error_reporting( $errRep );
+    }
+
+    protected function propFindWithDepth( $depth )
+    {
+        $_SERVER['HTTP_USER_AGENT'] = 'SomeAgent';
+        $_SERVER['REQUEST_METHOD']  = 'PROPFIND';
+        $_SERVER['SERVER_NAME']     = 'webdav';
+        $_SERVER['REQUEST_URI']     = '/';
+        unset( $_SERVER['HTTP_DEPTH'] );
+        if ( $depth !== null )
+        {
+            $_SERVER['HTTP_DEPTH'] = $depth;
+        }
+
+        ezcWebdavTestTransportInjector::reset();
+        ezcWebdavTestTransportInjector::$requestBody = '';
+
+        $webdav = ezcWebdavServer::getInstance();
+        $webdav->configurations->insertBefore(
+            new ezcWebdavServerConfiguration(
+                '(.*SomeAgent.*)',
+                'ezcWebdavTransportTestMock'
+            )
+        );
+        $pathFactory = new ezcWebdavBasicPathFactory( 'http://webdav/' );
+        foreach ( $webdav->configurations as $transportCfg )
+        {
+            $transportCfg->pathFactory = $pathFactory;
+        }
+        $webdav->options->propFindDepthInfinity = false;
+
+        $errRep = error_reporting( ( E_ALL | E_STRICT ) & ~E_WARNING );
+        ob_start();
+        $webdav->handle( new ezcWebdavMemoryBackend() );
+        ob_end_clean();
+        error_reporting( $errRep );
+    }
+
+    public function testPropFindWithoutDepthRefusedWhenInfinityDisabled()
+    {
+        $this->propFindWithDepth( null );
+
+        $this->assertSame( 'HTTP/1.1 403 Forbidden', ezcWebdavTestTransportInjector::$responseStatus );
+        $this->assertStringContainsString( 'propfind-finite-depth', ezcWebdavTestTransportInjector::$responseBody );
+    }
+
+    public function testPropFindWithDepthOneAllowedWhenInfinityDisabled()
+    {
+        $this->propFindWithDepth( '1' );
+
+        $this->assertSame( 'HTTP/1.1 207 Multi-Status', ezcWebdavTestTransportInjector::$responseStatus );
     }
 
     public function testDefaultHandlerWithUnknowClientAdditionalHandler()

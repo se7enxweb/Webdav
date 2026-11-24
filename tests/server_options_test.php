@@ -46,6 +46,7 @@ class ezcWebdavServerOptionsTest extends ezcWebdavPropertyTestCase
         $this->className = 'ezcWebdavServerOptions';
         $this->defaultValues = array(
             'realm' => 'eZ Components WebDAV',
+            'propFindDepthInfinity' => true,
         );
         $this->workingValues = array(
             'realm' => array(
@@ -54,6 +55,7 @@ class ezcWebdavServerOptionsTest extends ezcWebdavPropertyTestCase
                 '23',
                 ''
             ),
+            'propFindDepthInfinity' => array( true, false ),
         );
         $this->failingValues = array(
             'realm' => array(
@@ -65,6 +67,7 @@ class ezcWebdavServerOptionsTest extends ezcWebdavPropertyTestCase
                 array(),
                 new stdClass(),
             ),
+            'propFindDepthInfinity' => array( null, 'yes', 1, 0, array() ),
         );
     }
 
