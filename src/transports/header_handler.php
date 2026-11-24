@@ -166,19 +166,6 @@ class ezcWebdavHeaderHandler
     }
 
     /**
-     * Processes a single header value.
-     *
-     * Takes the $headerName and $value of a header and parses the value
-     * accordingly, * if necessary. Returns the parsed or unmanipuled result. The
-     * $serverHeaderName parameter contains the key that was used to extract the
-     * header from the $_SERVER array.
-     * 
-     * @param string $headerName 
-     * @param string $value 
-     * @param string $serverHeaderName
-     * @return mixed
-     */
-    /**
      * Throws if the absolute URI $uri points to another scheme, host or port
      * than the current request. Absolute paths are accepted.
      *
@@ -226,6 +213,19 @@ class ezcWebdavHeaderHandler
         }
     }
 
+    /**
+     * Processes a single header value.
+     *
+     * Takes the $headerName and $value of a header and parses the value
+     * accordingly, * if necessary. Returns the parsed or unmanipuled result. The
+     * $serverHeaderName parameter contains the key that was used to extract the
+     * header from the $_SERVER array.
+     * 
+     * @param string $headerName 
+     * @param string $value 
+     * @param string $serverHeaderName
+     * @return mixed
+     */
     protected function processHeader( $headerName, $value, $serverHeaderName )
     {
         switch ( $headerName )
