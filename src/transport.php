@@ -329,6 +329,10 @@ class ezcWebdavTransport
                 $code = ezcWebdavResponse::STATUS_400;
                 break;
 
+            case ( $e instanceof ezcWebdavDestinationNotLocalException ):
+                $code = ezcWebdavResponse::STATUS_502;
+                break;
+
             case ( $e instanceof ezcWebdavInvalidRequestMethodException ):
                 $code = ezcWebdavResponse::STATUS_501;
                 break;
