@@ -1,3 +1,15 @@
+1.2.4 - [unreleased]
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- Fixed: A Destination header that points to another server, scheme or port
+  is rejected with 502 Bad Gateway instead of being treated as a local path.
+- Added: The server option propFindDepthInfinity (default true). When set to
+  false, a PROPFIND with Depth infinity is answered with 403 and the
+  propfind-finite-depth condition.
+- Fixed: A LOCK with Depth infinity that fails part-way restores the lock
+  information of the paths already changed and releases the token, instead of
+  leaving a partial lock behind.
+
 1.2.3 - Friday 6 November 2026
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
