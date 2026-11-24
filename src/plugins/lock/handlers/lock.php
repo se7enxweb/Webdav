@@ -167,6 +167,7 @@ class ezcWebdavLockLockRequestResponseHandler extends ezcWebdavLockRequestRespon
         $affectedLockDiscovery = null;
 
         // Send all generated PROPPATCH requests to the backend to update lock information
+        $patchedPaths = array();
         foreach ( $requestGenerator->getRequests() as $propPatch )
         {
             // Authorization for lock assignement
@@ -179,10 +180,17 @@ class ezcWebdavLockLockRequestResponseHandler extends ezcWebdavLockRequestRespon
 
             if ( !( $res instanceof ezcWebdavPropPatchResponse  ) )
             {
-                // An error occured while performing PROPPATCH, very bad thing!
-                // @TODO: Should usually cleanup successful patches again!
+                // Restore the resources already changed and give up the token
+                foreach ( $requestGenerator->getRollbackRequests( $patchedPaths ) as $rollback )
+                {
+                    ezcWebdavLockTools::cloneRequestHeaders( $request, $rollback );
+                    $rollback->validateHeaders();
+                    ezcWebdavServer::getInstance()->backend->performRequest( $rollback );
+                }
+                $auth->releaseLock( $authHeader->username, $lockToken );
                 return $res;
             }
+            $patchedPaths[] = $propPatch->requestUri;
         }
 
         return new ezcWebdavLockResponse(
