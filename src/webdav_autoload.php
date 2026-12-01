@@ -28,6 +28,7 @@
 return array(
     'ezcWebdavException'                                => 'Webdav/exceptions/exception.php',
     'ezcWebdavBadRequestException'                      => 'Webdav/exceptions/bad_request.php',
+    'ezcWebdavDestinationNotLocalException'             => 'Webdav/exceptions/destination_not_local.php',
     'ezcWebdavBrokenBaseUriException'                   => 'Webdav/exceptions/broken_base_uri.php',
     'ezcWebdavBrokenRequestUriException'                => 'Webdav/exceptions/broken_request_uri.php',
     'ezcWebdavFileBackendBrokenStorageException'        => 'Webdav/exceptions/broken_storage_exception.php',

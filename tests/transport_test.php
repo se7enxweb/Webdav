@@ -372,6 +372,24 @@ EOT;
         {}
     }
 
+    public function testParseMoveRequestForeignDestination()
+    {
+        $old = $_SERVER;
+        $_SERVER['REQUEST_METHOD']   = 'MOVE';
+        $_SERVER['HTTP_HOST']        = 'example.com';
+        $_SERVER['HTTP_DESTINATION'] = 'http://evil.example/foo/bar/baz.html';
+        try
+        {
+            $res = ezcWebdavServer::getInstance()->transport->parseRequest( 'http://example.com/foo/bar/a.html' );
+        }
+        finally
+        {
+            $_SERVER = $old;
+        }
+        $this->assertInstanceOf( 'ezcWebdavErrorResponse', $res );
+        $this->assertSame( ezcWebdavResponse::STATUS_502, $res->status );
+    }
+
     public function testParseMoveRequestPropertyBehaviourOmitTag()
     {
         $_SERVER['HTTP_DESTINATION'] = '/foo/bar/baz.html';

@@ -56,6 +56,51 @@ class ezcWebdavHeaderHandlerTest extends ezcTestCase
     }
 
     /**
+     * @dataProvider provideDestinationSets
+     */
+    public function testParseDestinationHeader( $destination, $expectException )
+    {
+        $_SERVER['DOCUMENT_ROOT']    = '/tmp';
+        $_SERVER['SCRIPT_FILENAME']  = '/tmp/index.php';
+        $_SERVER['HTTP_HOST']        = 'host.example';
+        $_SERVER['SERVER_PORT']      = '80';
+        $_SERVER['HTTP_DESTINATION'] = $destination;
+
+        ezcWebdavServer::getInstance()->init(
+            new ezcWebdavBasicPathFactory( 'http://host.example/base' ),
+            new ezcWebdavXmlTool(),
+            new ezcWebdavPropertyHandler(),
+            new ezcWebdavHeaderHandler(),
+            new ezcWebdavMockedTransport()
+        );
+        try
+        {
+            if ( $expectException )
+            {
+                $this->expectException( 'ezcWebdavDestinationNotLocalException' );
+            }
+            $value = ( new ezcWebdavHeaderHandler() )->parseHeader( 'Destination' );
+            $this->assertSame( '/x', $value );
+        }
+        finally
+        {
+            ezcWebdavServer::getInstance()->reset();
+        }
+    }
+
+    public static function provideDestinationSets()
+    {
+        return array(
+            'same host'        => array( 'http://host.example/base/x', false ),
+            'host case, :80'   => array( 'HTTP://Host.Example:80/base/x', false ),
+            'absolute path'    => array( '/base/x', false ),
+            'other host'       => array( 'http://evil.example/base/x', true ),
+            'other scheme'     => array( 'https://host.example/base/x', true ),
+            'other port'       => array( 'http://host.example:8080/base/x', true ),
+        );
+    }
+
+    /**
      * testParseAuthorizationHeader 
      * 
      * @param mixed $headerContent 

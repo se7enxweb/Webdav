@@ -68,6 +68,13 @@ class ezcWebdavLockLockRequestGenerator implements ezcWebdavLockCheckObserver
     protected $mainLockDiscoveryProp;
 
     /**
+     * Original lockdiscovery property per notified path.
+     * 
+     * @var array(string=>ezcWebdavLockDiscoveryProperty)
+     */
+    protected $originalLockDiscoveries = array();
+
+    /**
      * Creates a new request generator.
      *
      * The $request is the LOCK requst object, which was sent by the client.
@@ -103,6 +110,9 @@ class ezcWebdavLockLockRequestGenerator implements ezcWebdavLockCheckObserver
         $propPatch = new ezcWebdavPropPatchRequest( $response->node->path );
 
         $lockDiscovery = clone $this->extractLockDiscovery( $response );
+
+        // Kept to restore the resource, if the LOCK fails part-way
+        $this->originalLockDiscoveries[$path] = clone $lockDiscovery;
         $activeLock    = clone $this->activeLock;
 
         if ( $originalRequestUri === $path )
@@ -139,6 +149,39 @@ class ezcWebdavLockLockRequestGenerator implements ezcWebdavLockCheckObserver
     public function getRequests()
     {
         return $this->requests;
+    }
+
+    /**
+     * Returns PROPPATCH requests restoring the original lock information.
+     *
+     * One request per path in $paths that was notified to this generator: it
+     * sets the lockdiscovery property as it was before the lock (empty, if
+     * the resource had no active lock).
+     * 
+     * @param array(string) $paths
+     * @return array(ezcWebdavPropPatchRequest)
+     */
+    public function getRollbackRequests( array $paths )
+    {
+        $requests = array();
+        foreach ( $paths as $path )
+        {
+            if ( !isset( $this->originalLockDiscoveries[$path] ) )
+            {
+                continue;
+            }
+
+            $original  = clone $this->originalLockDiscoveries[$path];
+            $propPatch = new ezcWebdavPropPatchRequest( $path );
+            // Always SET: lockdiscovery is a live property, which backends
+            // refuse to remove. An empty one carries no active lock.
+            $propPatch->updates->attach(
+                $original,
+                ezcWebdavPropPatchRequest::SET
+            );
+            $requests[] = $propPatch;
+        }
+        return $requests;
     }
 
     /**

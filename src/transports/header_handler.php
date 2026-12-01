@@ -166,6 +166,54 @@ class ezcWebdavHeaderHandler
     }
 
     /**
+     * Throws if the absolute URI $uri points to another scheme, host or port
+     * than the current request. Absolute paths are accepted.
+     *
+     * @param string $uri
+     * @throws ezcWebdavDestinationNotLocalException
+     */
+    private function assertDestinationIsLocal( $uri )
+    {
+        $parts = parse_url( $uri );
+        if ( $parts === false || !isset( $parts['host'] ) )
+        {
+            return;
+        }
+
+        $https  = !empty( $_SERVER['HTTPS'] ) && strtolower( $_SERVER['HTTPS'] ) !== 'off';
+        $scheme = $https ? 'https' : 'http';
+        $defaultPort = $https ? 443 : 80;
+
+        $reqHost = null;
+        $reqPort = null;
+        if ( !empty( $_SERVER['HTTP_HOST'] ) )
+        {
+            $hp = parse_url( 'http://' . $_SERVER['HTTP_HOST'] );
+            $reqHost = isset( $hp['host'] ) ? $hp['host'] : null;
+            $reqPort = isset( $hp['port'] ) ? (int) $hp['port'] : null;
+        }
+        if ( $reqHost === null )
+        {
+            $reqHost = isset( $_SERVER['SERVER_NAME'] ) ? $_SERVER['SERVER_NAME'] : '';
+        }
+        if ( $reqPort === null )
+        {
+            $reqPort = ( empty( $_SERVER['HTTP_HOST'] ) || !isset( $hp['host'] ) ) && isset( $_SERVER['SERVER_PORT'] )
+                ? (int) $_SERVER['SERVER_PORT'] : $defaultPort;
+        }
+
+        $destScheme = isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : $scheme;
+        $destPort   = isset( $parts['port'] ) ? (int) $parts['port'] : ( $destScheme === 'https' ? 443 : 80 );
+
+        if ( $destScheme !== $scheme
+            || strtolower( $parts['host'] ) !== strtolower( $reqHost )
+            || $destPort !== $reqPort )
+        {
+            throw new ezcWebdavDestinationNotLocalException( $parts['host'] );
+        }
+    }
+
+    /**
      * Processes a single header value.
      *
      * Takes the $headerName and $value of a header and parses the value
@@ -189,6 +237,7 @@ class ezcWebdavHeaderHandler
                 $value = $this->parseDepthHeader( $value );
                 break;
             case 'Destination':
+                $this->assertDestinationIsLocal( $value );
                 $value = ezcWebdavServer::getInstance()
                     ->pathFactory
                     ->parseUriToPath( $value );

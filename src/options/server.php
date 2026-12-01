@@ -32,6 +32,10 @@
  * @property string $realm
  *           The realm that is used in WWW-Authorization headers. The default
  *           is "eZ Components WebDAV".
+ * @property bool $propFindDepthInfinity
+ *           Whether PROPFIND requests with Depth infinity (also when the
+ *           header is missing) are processed. If false, they are answered
+ *           with 403 and the error 'propfind-finite-depth'. Default is true.
  *
  * @package Webdav
  * @version //autogen//
@@ -50,6 +54,7 @@ class ezcWebdavServerOptions extends ezcBaseOptions
     public function __construct( array $options = array() )
     {
         $this->properties['realm'] = 'eZ Components WebDAV';
+        $this->properties['propFindDepthInfinity'] = true;
 
         parent::__construct( $options );
     }
@@ -74,6 +79,12 @@ class ezcWebdavServerOptions extends ezcBaseOptions
                 if ( !is_string( $value ) )
                 {
                     throw new ezcBaseValueException( $name, $value, 'string' );
+                }
+                break;
+            case 'propFindDepthInfinity':
+                if ( !is_bool( $value ) )
+                {
+                    throw new ezcBaseValueException( $name, $value, 'bool' );
                 }
                 break;
             default:
